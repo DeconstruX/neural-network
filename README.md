@@ -5,6 +5,8 @@
 这是 DeconstruX 的第二个项目。代码、训练脚本和讲解页面独立成篇，不依赖其他读物。
 
 - 项目页面：<https://deconstrux.github.io/neural-network/>
+- 原书：[Make Your Own Neural Network](https://www.amazon.com/dp/1530826608)
+- 仓库不包含原书文件。
 
 ## 它做什么
 
