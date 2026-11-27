@@ -138,8 +138,9 @@ b ← b + lr · error</pre>
         <canvas id="predictorCanvas" height="300" aria-label="直线拟合演示"></canvas>
         <div class="controls">
           <label class="range">学习率 <input id="predLr" type="range" min="0.005" max="0.3" step="0.005" value="0.10"><output id="predLrOut">0.10</output></label>
-          <button class="btn btn-small" id="predStep">训练一步</button>
-          <button class="btn btn-small btn-solid" id="predRun">训练 300 步</button>
+          <label class="range range-speed">速度 <input id="predSpeed" type="range" min="1" max="30" step="1" value="6"><output id="predSpeedOut">6 步/秒</output></label>
+          <button class="btn btn-small" id="predStep">走一步</button>
+          <button class="btn btn-small btn-solid" id="predAuto" aria-pressed="false">自动播放</button>
           <button class="btn btn-small btn-ghost" id="predReset">重置</button>
         </div>
       </div>

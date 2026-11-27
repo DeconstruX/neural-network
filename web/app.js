@@ -126,7 +126,7 @@
     const canvas = $("#predictorCanvas");
     if (!canvas) return;
     const { ctx, w, h } = fit(canvas, 300);
-    const m = { l: 38, r: 12, t: 14, b: 26 };
+    const m = { l: 38, r: 20, t: 14, b: 26 };
     const pw = w - m.l - m.r;
     const ph = h - m.t - m.b;
     const X = (x) => m.l + x * pw;
@@ -185,6 +185,38 @@
     }
     PRED.w -= PRED.lr * dw;
     PRED.b -= PRED.lr * db;
+  }
+
+  let predTimer = null;
+  let predPlaying = false;
+
+  function predSpeed() {
+    const el = $("#predSpeed");
+    return el ? Math.max(1, Number(el.value)) : 6;
+  }
+
+  function armPredTimer() {
+    clearInterval(predTimer);
+    predTimer = setInterval(() => {
+      predictorStep();
+      drawPredictor();
+    }, 1000 / predSpeed());
+  }
+
+  function setPredPlaying(on) {
+    predPlaying = on;
+    clearInterval(predTimer);
+    predTimer = null;
+    const btn = $("#predAuto");
+    if (btn) {
+      btn.textContent = on ? "暂停" : "自动播放";
+      btn.setAttribute("aria-pressed", String(on));
+    }
+    if (on) {
+      predictorStep();
+      drawPredictor();
+      armPredTimer();
+    }
   }
 
   /* ───────── 02 · one-hot ───────── */
@@ -1008,8 +1040,13 @@
       $("#predLrOut").textContent = PRED.lr.toFixed(2);
     });
     $("#predStep").addEventListener("click", () => { predictorStep(); drawPredictor(); });
-    $("#predRun").addEventListener("click", () => { for (let i = 0; i < 300; i++) predictorStep(); drawPredictor(); });
+    $("#predSpeed").addEventListener("input", () => {
+      $("#predSpeedOut").textContent = `${predSpeed()} 步/秒`;
+      if (predPlaying) armPredTimer();
+    });
+    $("#predAuto").addEventListener("click", () => setPredPlaying(!predPlaying));
     $("#predReset").addEventListener("click", () => {
+      setPredPlaying(false);
       PRED.w = 0; PRED.b = 0; drawPredictor();
     });
 

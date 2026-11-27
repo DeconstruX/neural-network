@@ -475,6 +475,8 @@ canvas {
 }
 
 .range output { color: var(--amber); min-width: 34px; text-align: right; }
+.range-speed { flex: 0 1 190px; }
+.range-speed output { min-width: 62px; }
 
 /* ───────── one-hot ───────── */
 .onehot-card { display: flex; flex-direction: column; justify-content: center; }
