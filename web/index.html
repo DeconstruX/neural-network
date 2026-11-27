@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Make Your Own Neural Network · DeconstruX</title>
+<meta name="description" content="跟着 Tariq Rashid 的《Make Your Own Neural Network》，用 NumPy 从零写一个三层神经网络，并在 MNIST 上训练到 97.5%。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0d12'/%3E%3Ccircle cx='10' cy='16' r='3' fill='%23f2b544'/%3E%3Ccircle cx='22' cy='10' r='3' fill='%23f2b544'/%3E%3Ccircle cx='22' cy='22' r='3' fill='%23f2b544'/%3E%3Cpath d='M13 15l6-4M13 17l6 4' stroke='%237dd3fc' stroke-width='1.4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="glow" aria-hidden="true"></div>
+
+<header class="topbar">
+  <a class="brand" href="#top"><span class="brand-mark">DX</span><span class="brand-slash">/</span><span class="brand-name">neural-network</span></a>
+  <nav class="topnav" aria-label="章节">
+    <a href="#predictor">预测机</a>
+    <a href="#neuron">神经元</a>
+    <a href="#forward">前向</a>
+    <a href="#backprop">反向</a>
+    <a href="#draw">手写</a>
+    <a href="#training">训练</a>
+  </nav>
+  <a class="topbar-link" href="https://github.com/DeconstruX/neural-network">GitHub</a>
+</header>
+
+<main id="top">
+
+  <!-- ───────────────────────── hero ───────────────────────── -->
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="kicker">DECONSTRUX · 从零开始 02</p>
+      <h1>Make Your<br>Own Neural<br>Network</h1>
+      <p class="hero-sub">用三层矩阵和 sigmoid，手写一个会认数字的网络。</p>
+      <p class="hero-lede">
+        这一页按 Tariq Rashid 的同名书展开：先弄清一个神经元怎样学习，
+        再把它堆成 784 → 100 → 10，最后在 MNIST 上训练。
+        没有深度学习框架，只有 NumPy。
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-solid" href="https://github.com/DeconstruX/neural-network">查看源码</a>
+        <a class="btn" href="https://www.amazon.com/dp/1530826608">原书 · Amazon ↗</a>
+      </div>
+      <dl class="stats">
+        <div><dt>测试准确率</dt><dd>97.5<span>%</span></dd></div>
+        <div><dt>参数</dt><dd>79,510</dd></div>
+        <div><dt>训练</dt><dd>8<span> epoch</span></dd></div>
+        <div><dt>框架</dt><dd>0</dd></div>
+      </dl>
+    </div>
+
+    <figure class="hero-figure">
+      <svg class="hero-net" viewBox="0 0 560 400" role="img" aria-label="784 个输入、100 个隐藏神经元、10 个输出">
+        <defs>
+          <linearGradient id="fadeIn" x1="0" x2="1">
+            <stop offset="0" stop-color="#f2b544" stop-opacity=".28"/>
+            <stop offset="1" stop-color="#7dd3fc" stop-opacity=".12"/>
+          </linearGradient>
+        </defs>
+        <rect x="58" y="84" width="84" height="232" rx="14" fill="url(#fadeIn)" opacity=".35"/>
+        <rect x="244" y="84" width="84" height="232" rx="14" fill="url(#fadeIn)" opacity=".28" transform="translate(0 0)"/>
+        <rect x="430" y="84" width="72" height="232" rx="14" fill="url(#fadeIn)" opacity=".3"/>
+        <g class="net-links">
+          <path d="M142 200 C 200 200, 190 200, 244 200"/>
+          <path d="M328 200 C 380 200, 378 200, 430 200"/>
+          <path d="M142 150 C 200 170, 190 180, 244 190"/>
+          <path d="M142 250 C 200 230, 190 220, 244 210"/>
+          <path d="M328 170 C 380 180, 378 185, 430 190"/>
+          <path d="M328 230 C 380 220, 378 215, 430 210"/>
+        </g>
+        <g class="net-dots input-dots"></g>
+        <g class="net-dots hidden-dots"></g>
+        <g class="net-dots output-dots"></g>
+        <text class="net-label" x="100" y="352">784</text>
+        <text class="net-label dim" x="100" y="370">输入像素</text>
+        <text class="net-label" x="286" y="352">100</text>
+        <text class="net-label dim" x="286" y="370">隐藏神经元</text>
+        <text class="net-label" x="466" y="352">10</text>
+        <text class="net-label dim" x="466" y="370">数字 0–9</text>
+      </svg>
+      <figcaption>每个圆是一个激活值，每条线是一个权重。</figcaption>
+    </figure>
+  </section>
+
+  <!-- ───────────────────────── roadmap ───────────────────────── -->
+  <section class="roadmap" aria-label="书的两个部分">
+    <div class="roadmap-part">
+      <p class="part-tag">第一部分</p>
+      <h2>它如何工作</h2>
+      <ol>
+        <li>一个只会预测的机器</li>
+        <li>从预测到分类</li>
+        <li>神经元与 sigmoid</li>
+        <li>梯度下降</li>
+        <li>矩阵</li>
+      </ol>
+    </div>
+    <div class="roadmap-part">
+      <p class="part-tag">第二部分</p>
+      <h2>动手实现</h2>
+      <ol>
+        <li>前向传播</li>
+        <li>反向传播</li>
+        <li>Python 实现</li>
+        <li>MNIST 与手写数字</li>
+        <li>训练与调参</li>
+      </ol>
+    </div>
+    <p class="roadmap-note">只覆盖书的第一、二部分。第三部分的树莓派硬件实战不在本项目范围。</p>
+  </section>
+
+  <p class="part-divider"><span>第一部分 · 它如何工作</span></p>
+
+  <!-- ───────────────────────── 01 predictor ───────────────────────── -->
+  <section class="section" id="predictor">
+    <header class="section-head">
+      <p class="section-num">01</p>
+      <div>
+        <h2>先做一个只会预测的机器</h2>
+        <p class="section-lede">一个输入，一个权重，一条直线。训练就是看误差，然后按比例改权重。</p>
+      </div>
+    </header>
+    <div class="grid grid-2">
+      <div class="prose">
+        <p>给定输入 <code>x</code>，机器输出 <code>ŷ = wx + b</code>。一开始 <code>w</code> 和 <code>b</code> 是随机的，输出当然不对。</p>
+        <p>把目标记作 <code>y</code>，误差是 <code>y − ŷ</code>。按这个误差改参数：</p>
+        <pre class="formula">error = y - ŷ
+w ← w + lr · error · x
+b ← b + lr · error</pre>
+        <p><code>lr</code> 是学习率：每次允许走多远。太小，要走很多步；太大，会一步跨过最低点。</p>
+        <p class="book-note">书里从这台机器开始，后面每一层网络都只是它的叠加。</p>
+      </div>
+      <div class="demo card">
+        <div class="demo-head">
+          <span>用梯度下降拟合一条直线</span>
+          <span class="demo-readout">w <b id="predW">0.00</b> · b <b id="predB">0.00</b> · 误差 <b id="predErr">–</b></span>
+        </div>
+        <canvas id="predictorCanvas" height="300" aria-label="直线拟合演示"></canvas>
+        <div class="controls">
+          <label class="range">学习率 <input id="predLr" type="range" min="0.005" max="0.3" step="0.005" value="0.10"><output id="predLrOut">0.10</output></label>
+          <button class="btn btn-small" id="predStep">训练一步</button>
+          <button class="btn btn-small btn-solid" id="predRun">训练 300 步</button>
+          <button class="btn btn-small btn-ghost" id="predReset">重置</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────── 02 classifier ───────────────────────── -->
+  <section class="section" id="classifier">
+    <header class="section-head">
+      <p class="section-num">02</p>
+      <div>
+        <h2>一个输出不够，就用十个</h2>
+        <p class="section-lede">预测一个数，和判断属于哪一类，只差输出层的写法。</p>
+      </div>
+    </header>
+    <div class="grid grid-2">
+      <div class="prose">
+        <p>要识别 0–9，网络给每个数字一个输出。正确答案那一位的目标是 <code>0.99</code>，其余九位是 <code>0.01</code>。</p>
+        <p>不要把目标写成 1 和 0。sigmoid 只能无限接近两端，写 0.99 / 0.01 能让梯度保持可用。</p>
+        <p>一个样本的总误差，是十个输出误差的平方和。训练的目标就是让这一行数字靠近目标行。</p>
+      </div>
+      <div class="card onehot-card">
+        <p class="mini-label">目标向量 · 这张图是数字 3</p>
+        <div class="onehot" id="onehot" aria-label="数字 3 的目标向量"></div>
+        <p class="caption">琥珀色是正确类别。网络输出是一排 0–1 之间的数，取最大的那位作为预测。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────── 03 neuron ───────────────────────── -->
+  <section class="section" id="neuron">
+    <header class="section-head">
+      <p class="section-num">03</p>
+      <div>
+        <h2>神经元：加权求和，再过一道门</h2>
+        <p class="section-lede">输入乘权重、相加、加偏置，最后用 sigmoid 压到 0 和 1 之间。</p>
+      </div>
+    </header>
+    <div class="grid grid-2">
+      <div class="prose">
+        <pre class="formula">z = w₁x₁ + w₂x₂ + … + b
+a = σ(z) = 1 / (1 + e⁻ᶻ)</pre>
+        <p>权重决定每个输入有多重要，偏置决定神经元有多容易被激活。sigmoid 把任意实数压成 0–1 的激活值。</p>
+        <p>它平滑、可导。导数 <code>σ(z)(1 − σ(z))</code> 后面会直接出现在梯度里。</p>
+        <p class="book-note">书里先用自然界的神经元做类比，再把它简化成这个公式。</p>
+      </div>
+      <div class="demo card">
+        <div class="demo-head">
+          <span>sigmoid</span>
+          <span class="demo-readout">z <b id="sigZ">0.0</b> · σ(z) <b id="sigOut">0.500</b></span>
+        </div>
+        <canvas id="sigmoidCanvas" height="260" aria-label="sigmoid 曲线"></canvas>
+        <div class="controls">
+          <label class="range">输入 z <input id="sigSlider" type="range" min="-6" max="6" step="0.1" value="0"><output id="sigSliderOut">0.0</output></label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────── 04 descent ───────────────────────── -->
+  <section class="section" id="descent">
+    <header class="section-head">
+      <p class="section-num">04</p>
+      <div>
+        <h2>学习：沿着斜坡往下走</h2>
+        <p class="section-lede">梯度指出损失上升最快的方向。把参数往反方向挪一小步，损失就会下降。</p>
+      </div>
+    </header>
+    <div class="grid grid-2">
+      <div class="prose">
+        <pre class="formula">θ ← θ − lr · dL/dθ</pre>
+        <p>这里只有一个参数 θ，损失是一条抛物线。梯度越大，说明坡越陡，步子也应该越大。</p>
+        <p>学习率是步长的上限。太小会走很久，太大会在谷底两边来回跳，甚至越跳越高。</p>
+        <p>网络里有几十万个参数，方向变成向量，规则不变：每个参数都按自己的偏导数走一步。</p>
+      </div>
+      <div class="demo card">
+        <div class="demo-head">
+          <span>在一维损失上走</span>
+          <span class="demo-readout">θ <b id="descentTheta">0.00</b> · L <b id="descentLoss">–</b> · 梯度 <b id="descentGrad">–</b></span>
+        </div>
+        <canvas id="descentCanvas" height="300" aria-label="梯度下降演示"></canvas>
+        <div class="controls">
+          <label class="range">学习率 <input id="descentLr" type="range" min="0.01" max="1.2" step="0.01" value="0.1"><output id="descentLrOut">0.10</output></label>
+          <button class="btn btn-small" id="descentStep">走一步</button>
+          <button class="btn btn-small btn-solid" id="descentRun">走 20 步</button>
+          <button class="btn btn-small btn-ghost" id="descentReset">重置</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────── 05 matrix ───────────────────────── -->
+  <section class="section" id="matrix">
+    <header class="section-head">
+      <p class="section-num">05</p>
+      <div>
+        <h2>一层，就是一次矩阵乘法</h2>
+        <p class="section-lede">把 784 个输入并排放，把 100 个神经元竖着排，一次乘法算完整层。</p>
+      </div>
+    </header>
+    <div class="matrix-demo card">
+      <div class="mat-block"><span class="mat-name">X</span><span class="mat-shape">1 × 784</span></div>
+      <span class="mat-op">·</span>
+      <div class="mat-block"><span class="mat-name">W₁ᵀ</span><span class="mat-shape">784 × 100</span></div>
+      <span class="mat-op">+</span>
+      <div class="mat-block"><span class="mat-name">b₁</span><span class="mat-shape">1 × 100</span></div>
+      <span class="mat-op">=</span>
+      <div class="mat-block accent"><span class="mat-name">Z</span><span class="mat-shape">1 × 100</span></div>
+      <span class="mat-op">→</span>
+      <div class="mat-block accent"><span class="mat-name">σ(Z)</span><span class="mat-shape">1 × 100</span></div>
+    </div>
+    <div class="grid grid-3 matrix-notes">
+      <div><h3>一次算完</h3><p>如果不写成矩阵，就要对 100 个神经元各写一遍循环。矩阵形式交给 BLAS，一次算完。</p></div>
+      <div><h3>整批一起算</h3><p>把 32 个样本摞成 32 × 784，仍然一次乘法，得到 32 × 100。</p></div>
+      <div><h3>参数量</h3><p>第一层 784 × 100 + 100 = 78,500；第二层 100 × 10 + 10 = 1,010。合计 79,510。</p></div>
+    </div>
+  </section>
+
+  <p class="part-divider"><span>第二部分 · 动手实现</span></p>
+
+  <!-- ───────────────────────── 06 forward ───────────────────────── -->
+  <section class="section" id="forward">
+    <header class="section-head">
+      <p class="section-num">06</p>
+      <div>
+        <h2>前向传播：从像素到十个概率</h2>
+        <p class="section-lede">选一张测试图片，看它怎样一层层变成输出。</p>
+      </div>
+    </header>
+    <div class="picker" id="digitPicker" role="group" aria-label="选择数字"></div>
+    <div class="forward-grid">
+      <div class="card vis-card">
+        <p class="mini-label">输入 · 28 × 28 = 784</p>
+        <canvas id="digitCanvas" width="196" height="196" aria-label="输入数字"></canvas>
+        <p class="caption">亮像素接近 1，暗像素是 0.01。</p>
+      </div>
+      <div class="card vis-card wide">
+        <p class="mini-label">隐藏层 · 100 个激活值</p>
+        <canvas id="hiddenCanvas" height="120" aria-label="隐藏层激活"></canvas>
+        <p class="caption">每个柱子是一个隐藏神经元的输出。它们不是手写的规则，是训练出来的。</p>
+      </div>
+      <div class="card vis-card">
+        <p class="mini-label">输出层 · 10 个数字</p>
+        <canvas id="outputCanvas" height="230" aria-label="输出概率"></canvas>
+        <p class="caption" id="forwardVerdict">预测 —</p>
+      </div>
+    </div>
+    <p class="section-foot">这张图里的权重来自下面训练好的模型；换一个数字，三块图会一起更新。</p>
+  </section>
+
+  <!-- ───────────────────────── 07 backprop ───────────────────────── -->
+  <section class="section" id="backprop">
+    <header class="section-head">
+      <p class="section-num">07</p>
+      <div>
+        <h2>反向传播：把误差分回每一层</h2>
+        <p class="section-lede">输出差多少，就沿权重反向传多少；每一层再乘上自己的 sigmoid 斜率。</p>
+      </div>
+    </header>
+    <div class="grid grid-2">
+      <div class="prose">
+        <pre class="formula">δ_out = (o − y) · o(1 − o)
+δ_hid = (W₂ᵀ δ_out) · h(1 − h)
+∂L/∂W₂ = δ_out ⊗ h
+∂L/∂W₁ = δ_hid ⊗ x</pre>
+        <p>输出层先算误差，乘上 sigmoid 导数。这个 δ 通过 <code>W₂ᵀ</code> 传回隐藏层，再乘隐藏层的导数。</p>
+        <p>每个权重的梯度，等于它连接的两个激活值相乘：前一层输出 × 后一层 δ。</p>
+        <p class="book-note">书里的短代码在算隐藏误差时省掉了输出层的导数因子；这里用完整的链式法则，梯度检验能对上。</p>
+      </div>
+      <div class="card back-card">
+        <p class="mini-label">这张图是数字 <b id="backDigit">3</b> 的梯度</p>
+        <div class="back-block">
+          <p class="back-title">输出层 δ · 10 个</p>
+          <canvas id="deltaOutCanvas" height="190" aria-label="输出层误差"></canvas>
+        </div>
+        <div class="back-block">
+          <p class="back-title">隐藏层 |δ| · 最大的 10 个</p>
+          <canvas id="deltaHiddenCanvas" height="160" aria-label="隐藏层误差"></canvas>
+        </div>
+        <p class="caption">红条表示该输出被推低，蓝条表示被推高。隐藏层里哪几个神经元分到的误差最大，就改得最多。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────── 08 code ───────────────────────── -->
+  <section class="section" id="code">
+    <header class="section-head">
+      <p class="section-num">08</p>
+      <div>
+        <h2>用 Python 写出来</h2>
+        <p class="section-lede">核心不到 60 行。没有框架，只有矩阵、sigmoid 和梯度。</p>
+      </div>
+    </header>
+    <div class="grid grid-2 code-grid">
+      <pre class="code"><code><span class="tok-k">class</span> <span class="tok-t">NeuralNetwork</span>:
+    <span class="tok-k">def</span> <span class="tok-f">query</span>(self, x):
+        h = sigmoid(self.w1 @ x + self.b1)
+        <span class="tok-k">return</span> sigmoid(self.w2 @ h + self.b2)
+
+    <span class="tok-k">def</span> <span class="tok-f">train</span>(self, x, y):
+        h, o = self.forward(x)
+        d_out = (o - y) * o * (1 - o)
+        d_hid = (self.w2.T @ d_out) * h * (1 - h)
+        self.w1 -= self.lr * np.outer(d_hid, x)
+        self.w2 -= self.lr * np.outer(d_out, h)</code></pre>
+      <div class="prose">
+        <p>权重矩阵的方向和书里一致：<code>w1</code> 是 100 × 784，<code>w2</code> 是 10 × 100。</p>
+        <p>完整实现拆在四个文件里：网络、数据、训练、可视化导出。测试用有限差分检查了每一个梯度。</p>
+        <ul class="link-list">
+          <li><a href="https://github.com/DeconstruX/neural-network/blob/main/neuralnet/network.py">neuralnet/network.py</a><span>网络与梯度</span></li>
+          <li><a href="https://github.com/DeconstruX/neural-network/blob/main/neuralnet/train.py">neuralnet/train.py</a><span>训练循环</span></li>
+          <li><a href="https://github.com/DeconstruX/neural-network/blob/main/tests/test_network.py">tests/test_network.py</a><span>12 个测试</span></li>
+        </ul>
+        <p class="book-note">训练 8 个 epoch，测试集 97.5%。书里报告的也是 97.5% 左右。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────── 09 mnist ───────────────────────── -->
+  <section class="section" id="mnist">
+    <header class="section-head">
+      <p class="section-num">09</p>
+      <div>
+        <h2>MNIST：七万张手写数字</h2>
+        <p class="section-lede">60,000 张训练，10,000 张测试。每张 28 × 28，灰度。</p>
+      </div>
+    </header>
+    <div class="gallery" id="gallery" aria-label="MNIST 样本"></div>
+    <div class="grid grid-3 mnist-notes">
+      <div><h3>像素</h3><p>原始值是 0–255。缩放到 0.01–1.0，避开 sigmoid 两端饱和的区域。</p></div>
+      <div><h3>标签</h3><p>每个标签变成一个十维目标向量：正确位 0.99，其余 0.01。</p></div>
+      <div><h3>数据</h3><p>数据集不随仓库分发。第一次运行 <code>python -m neuralnet.train</code> 会自动下载。</p></div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────── 10 draw ───────────────────────── -->
+  <section class="section" id="draw">
+    <header class="section-head">
+      <p class="section-num">10</p>
+      <div>
+        <h2>写一个数字，让网络认</h2>
+        <p class="section-lede">画板会把笔画裁出来、居中到 28 × 28，再送进同一套权重。</p>
+      </div>
+    </header>
+    <div class="draw-grid">
+      <div class="card pad-card">
+        <canvas id="padCanvas" width="300" height="300" aria-label="手写数字画板"></canvas>
+        <div class="pad-actions">
+          <button class="btn btn-small btn-ghost" id="clearPad">清空</button>
+          <span class="pad-hint">用鼠标或手指写一个 0–9</span>
+        </div>
+      </div>
+      <div class="card draw-result">
+        <p class="mini-label">网络输出</p>
+        <p class="draw-guess" id="drawGuess">—</p>
+        <canvas id="drawBars" height="250" aria-label="手写数字的输出概率"></canvas>
+        <p class="caption" id="drawCaption">画完之后，这里会显示十个输出值和置信度。</p>
+      </div>
+    </div>
+    <p class="section-foot">训练时用的是别人的笔迹。画得太大、太细或位置太偏，它也可能认错。</p>
+  </section>
+
+  <!-- ───────────────────────── 11 training ───────────────────────── -->
+  <section class="section" id="training">
+    <header class="section-head">
+      <p class="section-num">11</p>
+      <div>
+        <h2>训练之后：它学到了什么</h2>
+        <p class="section-lede">8 个 epoch，每个 epoch 把 60,000 张图过一遍，每张图更新一次权重。</p>
+      </div>
+    </header>
+    <div class="train-grid">
+      <div class="card">
+        <div class="demo-head"><span>损失与准确率</span><span class="demo-readout"><b id="trainAcc">97.5%</b> 测试集</span></div>
+        <canvas id="curveCanvas" height="300" aria-label="训练曲线"></canvas>
+        <p class="caption">损失是每张图误差的平方和；准确率是预测正确的比例。第 8 个 epoch 测试集 97.49%。</p>
+      </div>
+      <div class="card weight-card">
+        <div class="demo-head"><span>100 个隐藏神经元</span><span class="demo-readout">每格 28 × 28 权重</span></div>
+        <canvas id="weightGrid" width="560" height="560" aria-label="隐藏层权重"></canvas>
+        <p class="caption">琥珀色是正权重，蓝色是负权重。每一小块是同一个隐藏神经元连接 784 个像素的权重。</p>
+      </div>
+    </div>
+    <div class="grid grid-3 train-notes">
+      <div><h3>60,000 次更新 / epoch</h3><p>在线梯度下降：每张图算一次梯度、走一步。8 个 epoch 在 CPU 上约 38 秒。</p></div>
+      <div><h3>隐藏层不是规则表</h3><p>没有哪个神经元被指定去认“圆圈”或“竖线”。这些图案是训练自己长出来的。</p></div>
+      <div><h3>97.5% 不是满分</h3><p>剩下的 2.5% 多半是写得很挤、很偏的数字。第 10 节可以自己试。</p></div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────── 12 tuning ───────────────────────── -->
+  <section class="section" id="tuning">
+    <header class="section-head">
+      <p class="section-num">12</p>
+      <div>
+        <h2>两个旋钮：学习率与隐藏节点</h2>
+        <p class="section-lede">为了跑得快，下面的对照实验只用 20,000 张训练图、2 个 epoch。</p>
+      </div>
+    </header>
+    <div class="grid grid-2">
+      <div class="card">
+        <div class="demo-head"><span>学习率</span><span class="demo-readout">hidden = 100</span></div>
+        <canvas id="lrChart" height="240" aria-label="学习率对照"></canvas>
+        <p class="caption">0.4 在这轮短训练里最好。训练更久后，过大的学习率会在谷底来回跳。</p>
+      </div>
+      <div class="card">
+        <div class="demo-head"><span>隐藏节点</span><span class="demo-readout">lr = 0.2</span></div>
+        <canvas id="hiddenChart" height="240" aria-label="隐藏节点对照"></canvas>
+        <p class="caption">节点从 10 加到 300，准确率还在涨，但训练时间从 1.1 秒涨到 7.6 秒，收益在变小。</p>
+      </div>
+    </div>
+    <p class="section-foot">两张图的纵轴都从 88% 开始；横轴按数值比例排布，不是等距类别。</p>
+    <div class="grid grid-3 tuning-notes">
+      <div><h3>学习率</h3><p>书里建议 0.1–0.3。太小收敛慢，太大不稳定。先固定其他变量，只扫这一个。</p></div>
+      <div><h3>隐藏节点</h3><p>太少学不下复杂模式，太多变慢、也更容易记住训练集。100 是一个常见的起点。</p></div>
+      <div><h3>一次只改一个</h3><p>两个旋钮一起改，就分不清是谁带来的变化。这也是书里做对照实验的方式。</p></div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div>
+      <p class="footer-title">DeconstruX · neural-network</p>
+      <p>代码 MIT。文字与图表由本项目生成。</p>
+    </div>
+    <div class="footer-links">
+      <a href="https://github.com/DeconstruX/neural-network">GitHub</a>
+      <a href="https://www.amazon.com/dp/1530826608">原书</a>
+      <a href="#top">回到顶部</a>
+    </div>
+  </footer>
+</main>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
