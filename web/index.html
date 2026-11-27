@@ -14,6 +14,7 @@
 <header class="topbar">
   <a class="brand" href="#top"><span class="brand-mark">DX</span><span class="brand-slash">/</span><span class="brand-name">neural-network</span></a>
   <nav class="topnav" aria-label="章节">
+    <a href="#warmup">热身</a>
     <a href="#predictor">预测机</a>
     <a href="#neuron">神经元</a>
     <a href="#forward">前向</a>
@@ -83,13 +84,14 @@
   </section>
 
   <!-- ───────────────────────── roadmap ───────────────────────── -->
-  <section class="roadmap" aria-label="书的两个部分">
+  <section class="roadmap" aria-label="书的结构">
     <div class="roadmap-part">
       <p class="part-tag">第一部分</p>
       <h2>它如何工作</h2>
       <ol>
+        <li>直线、误差与斜率</li>
         <li>一个只会预测的机器</li>
-        <li>从预测到分类</li>
+        <li>一个分类器的极限</li>
         <li>神经元与 sigmoid</li>
         <li>梯度下降</li>
         <li>矩阵</li>
@@ -106,10 +108,113 @@
         <li>训练与调参</li>
       </ol>
     </div>
-    <p class="roadmap-note">只覆盖书的第一、二部分。第三部分的树莓派硬件实战不在本项目范围。</p>
+    <p class="roadmap-note">主线按第一、二部分；第 10 节手写板与第 11 节权重图借用了第三部分。附录 B 的树莓派硬件实战不在本项目范围。</p>
   </section>
 
   <p class="part-divider"><span>第一部分 · 它如何工作</span></p>
+
+  <!-- ───────────────────────── 00 warmup ───────────────────────── -->
+  <section class="section warmup" id="warmup">
+    <header class="section-head">
+      <p class="section-num">00</p>
+      <div>
+        <h2>数学热身：会加减乘除就够了</h2>
+        <p class="section-lede">后面反复只用五个东西：直线、误差、斜率、链式法则、矩阵乘法。这里各给一个能手算的例子。</p>
+      </div>
+    </header>
+    <div class="warmup-grid">
+      <article class="card warmup-card">
+        <p class="mini-label">A · 直线</p>
+        <h3>w 改坡度，b 改上下</h3>
+        <p>公式 <code>y = wx + b</code>。x 是输入，y 是输出。w 是斜率：x 每增加 1，y 增加 w。b 是截距：x = 0 时 y 的值。</p>
+        <canvas id="lineCanvas" height="220" aria-label="直线 y = wx + b"></canvas>
+        <p class="demo-readout" id="lineEq">y = 1.5x + 0.5</p>
+        <div class="controls">
+          <label class="range">w <input id="lineW" type="range" min="0.2" max="2.5" step="0.1" value="1.5"><output id="lineWOut">1.5</output></label>
+          <label class="range">b <input id="lineB" type="range" min="-1" max="2" step="0.1" value="0.5"><output id="lineBOut">0.5</output></label>
+        </div>
+        <p class="caption">拖动滑块：w 变大，线变陡；b 变大，整条线向上平移。</p>
+      </article>
+
+      <article class="card warmup-card">
+        <p class="mini-label">B · 误差</p>
+        <h3>先猜，再看差多少</h3>
+        <p>书里不知道公里换英里的公式，只知道关系是线性的。于是先猜一个系数 c，算出结果，再和真实值比较。</p>
+        <div class="table-scroll">
+          <table class="mini-table">
+            <thead><tr><th>猜测 c</th><th>100 km → 英里</th><th>真实值</th><th>误差</th></tr></thead>
+            <tbody>
+              <tr><td>0.5</td><td>50.000</td><td>62.137</td><td class="pos">+12.137</td></tr>
+              <tr><td>0.6</td><td>60.000</td><td>62.137</td><td class="pos">+2.137</td></tr>
+              <tr><td>0.7</td><td>70.000</td><td>62.137</td><td class="neg">−7.863</td></tr>
+              <tr><td>0.61</td><td>61.000</td><td>62.137</td><td class="pos">+1.137</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>误差 = 真实值 − 计算值。正数表示猜小了，负数表示猜大了。c 从 0.6 跳到 0.7 就冲过了头，所以每次只改一小部分。</p>
+        <p>把误差平方再相加，正负不会抵消，大误差也会被放大。训练就是让这个平方和变小：</p>
+        <pre class="formula">E = ½ Σ (y − ŷ)²</pre>
+        <p class="caption">前面的 ½ 只是让求导时和平方的 2 抵消，不影响最小值在哪。</p>
+      </article>
+
+      <article class="card warmup-card">
+        <p class="mini-label">C · 斜率</p>
+        <h3>斜率告诉你往哪边改</h3>
+        <p>一段路，横向走 Δx，纵向升 Δy，斜率就是 Δy / Δx。曲线在每个点的斜率叫导数，写成 dL/dθ。</p>
+        <p>以演示里的损失曲线 <code>L = (θ − 1.2)² + 0.4</code> 为例。它的导数是 <code>2(θ − 1.2)</code>。</p>
+        <pre class="formula">θ = 0 时，斜率 = 2(0 − 1.2) = −2.4
+学习率 0.1：θ ← 0 − 0.1 × (−2.4) = 0.24</pre>
+        <p>斜率是负的，说明往右走损失会下降；减去一个负数，θ 就变大。斜率越陡，一步走得越远。</p>
+        <p class="caption">第 04 节可以亲手拖学习率，看它走到谷底，或者冲过头。</p>
+      </article>
+
+      <article class="card warmup-card">
+        <p class="mini-label">D · 链式法则</p>
+        <h3>函数的函数，斜率相乘</h3>
+        <p>先算里面，再算外面，就是“函数的函数”。例如 <code>y = (3x)²</code>：里面是 <code>g = 3x</code>，外面是 <code>y = g²</code>。</p>
+        <pre class="formula">x = 2 → g = 6 → y = 36
+x 加 0.01 → g 加 0.03 → y 约加 0.36</pre>
+        <p>里面的斜率是 3，外面的斜率是 <code>2g = 12</code>。两个斜率相乘 3 × 12 = 36，就是 y 对 x 的斜率。</p>
+        <p>反向传播用的就是这件事：输出层的斜率 × 权重 × 隐藏层的斜率，一层一层把误差传回去。</p>
+      </article>
+
+      <article class="card warmup-card wide">
+        <p class="mini-label">E · 矩阵</p>
+        <h3>一行乘一列，就是一次加权求和</h3>
+        <div class="matrix-work">
+          <div>
+            <p>两个输入 <code>x = [1, 2]</code>，三个神经元。每个神经元有一行权重和一个偏置：</p>
+            <pre class="formula">W = [[ 0.5, −0.5],
+     [ 1.0,  0.0],
+     [−0.5,  1.0]]
+b = [0.1, 0, 0.2]</pre>
+          </div>
+          <div>
+            <p>每个输出 = 一行权重 · 输入 + 偏置：</p>
+            <pre class="formula">z₁ = 1×0.5 + 2×(−0.5) + 0.1 = −0.4
+z₂ = 1×1.0 + 2×0.0 + 0.0 = 1.0
+z₃ = 1×(−0.5) + 2×1.0 + 0.2 = 1.7</pre>
+            <p>再逐个过 sigmoid，得到三个激活值。矩阵只是把“每个神经元各算一遍”写在一起。</p>
+          </div>
+        </div>
+        <p class="caption">W 是 3×2，转置成 Wᵀ 的 2×3；x(1×2) · Wᵀ(2×3) = (1×3)。中间两个 2 必须相同，结果取外面两个数。</p>
+      </article>
+
+      <article class="card warmup-card wide full">
+        <p class="mini-label">符号表</p>
+        <dl class="symbols">
+          <div><dt>Σ</dt><dd>把一串数相加</dd></div>
+          <div><dt>Δ</dt><dd>一个很小的变化量</dd></div>
+          <div><dt>dL/dθ</dt><dd>L 对 θ 的斜率（导数）</dd></div>
+          <div><dt>σ(z)</dt><dd>sigmoid，把 z 压到 0–1</dd></div>
+          <div><dt>Wᵀ</dt><dd>把矩阵的行和列对调</dd></div>
+          <div><dt>⊗</dt><dd>两个向量的外积，得到一个矩阵</dd></div>
+          <div><dt>lr</dt><dd>学习率，每一步走多远</dd></div>
+          <div><dt>epoch</dt><dd>把所有训练样本看一遍</dd></div>
+        </dl>
+      </article>
+    </div>
+  </section>
 
   <!-- ───────────────────────── 01 predictor ───────────────────────── -->
   <section class="section" id="predictor">
@@ -122,13 +227,17 @@
     </header>
     <div class="grid grid-2">
       <div class="prose">
-        <p>给定输入 <code>x</code>，机器输出 <code>ŷ = wx + b</code>。一开始 <code>w</code> 和 <code>b</code> 是随机的，输出当然不对。</p>
-        <p>把目标记作 <code>y</code>，误差是 <code>y − ŷ</code>。按这个误差改参数：</p>
+        <p>书里先做一台最笨的机器：不知道公里换英里的公式，就先猜一个系数 c。猜 0.5，100 公里算成 50 英里；真实值是 62.137，误差 +12.137。把 c 调大一点，再算一次。</p>
+        <p>这个“猜 → 算误差 → 改一点”的循环，就是训练。神经网络只是把 1 个参数换成几十万个，把直线换成很多层矩阵。</p>
+        <p>这里用一条直线：<code>ŷ = wx + b</code>。<code>w</code> 是斜率，<code>b</code> 是截距。一开始 <code>w</code>、<code>b</code> 可以是随机小数（演示从 0 开始），所以输出不对。</p>
+        <p>目标记作 <code>y</code>，误差是 <code>y − ŷ</code>。按误差改参数：</p>
         <pre class="formula">error = y - ŷ
 w ← w + lr · error · x
 b ← b + lr · error</pre>
-        <p><code>lr</code> 是学习率：每次允许走多远。太小，要走很多步；太大，会一步跨过最低点。</p>
-        <p class="book-note">书里从这台机器开始，后面每一层网络都只是它的叠加。</p>
+        <p>为什么 <code>w</code> 乘 <code>x</code>、<code>b</code> 不乘：<code>x</code> 越大，同样的误差说明 <code>w</code> 偏得越多，所以 <code>w</code> 要多改一点；<code>b</code> 只负责把整条线上下移，和 <code>x</code> 无关。</p>
+        <p>手算一步。<code>x = 2</code>，<code>y = 5</code>，<code>w = 1</code>，<code>b = 0</code>，<code>lr = 0.1</code>：<code>ŷ = 2</code>，误差 <code>3</code>。<code>w</code> 变成 <code>1 + 0.1 × 3 × 2 = 1.6</code>，<code>b</code> 变成 <code>0 + 0.1 × 3 = 0.3</code>。下一次 <code>ŷ = 3.5</code>，离 5 更近。</p>
+        <p>学习率是“节制”。一次只看一个样本，改得太猛会把它当成全部真理，忘掉之前的样本；小步走，让很多样本一起决定方向。</p>
+        <p class="book-note">演示对多个点取平均，平方误差的常数 2 被并进学习率，方向不变。书里从这台机器开始，后面每一层网络都只是它的叠加。</p>
       </div>
       <div class="demo card">
         <div class="demo-head">
@@ -153,19 +262,38 @@ b ← b + lr · error</pre>
       <p class="section-num">02</p>
       <div>
         <h2>一个输出不够，就用十个</h2>
-        <p class="section-lede">预测一个数，和判断属于哪一类，只差输出层的写法。</p>
+        <p class="section-lede">先看一个线性分类器为什么不够，再把输出扩成十位。</p>
       </div>
     </header>
+    <div class="card xor-card">
+      <div class="xor-copy">
+        <p class="mini-label">一个分类器只能画一条线</p>
+        <h3>XOR：一条线分不开</h3>
+        <p>两个输入 A、B。AND 和 OR 都能被一条直线分开；XOR 要求“两个不一样时为真”，四个点呈对角分布。</p>
+        <p>无论怎样平移、旋转，四个点里至少有一个会分错。这就是单个线性分类器的极限。</p>
+        <p>把多个分类器并排，再让下一层组合它们的输出，就能围出更复杂的区域。隐藏层就是从这里来的。sigmoid 的非线性让组合出来的边界可以弯，不再是一条直线。</p>
+      </div>
+      <div class="xor-demo">
+        <canvas id="xorCanvas" height="260" aria-label="XOR 四点与一条分类线"></canvas>
+        <div class="controls">
+          <label class="range">斜率 w <input id="xorW" type="range" min="-4" max="4" step="0.1" value="0"><output id="xorWOut">0.0</output></label>
+          <label class="range">截距 b <input id="xorB" type="range" min="-2" max="2" step="0.1" value="0.5"><output id="xorBOut">0.5</output></label>
+        </div>
+        <p class="demo-readout">线以上判为 1，线以下判为 0 · 分错 <b id="xorMiss">2</b> 个</p>
+        <p class="caption">琥珀点 = 1，蓝点 = 0，红圈 = 分错。最少也会错 1 个。一个线性分类器到此为止。</p>
+      </div>
+    </div>
     <div class="grid grid-2">
       <div class="prose">
-        <p>要识别 0–9，网络给每个数字一个输出。正确答案那一位的目标是 <code>0.99</code>，其余九位是 <code>0.01</code>。</p>
-        <p>不要把目标写成 1 和 0。sigmoid 只能无限接近两端，写 0.99 / 0.01 能让梯度保持可用。</p>
-        <p>一个样本的总误差，是十个输出误差的平方和。训练的目标就是让这一行数字靠近目标行。</p>
+        <p>一个输出只能回答“是/否”。数字有 10 类，而且 3 和 8 的数值远近没有意义，所以用 10 个输出各自回答“像不像我”。</p>
+        <p>目标向量里，正确位是 <code>0.99</code>，其余九位是 <code>0.01</code>。不要写 1 和 0：sigmoid 只能无限接近两端，写死会让梯度越来越小。</p>
+        <p>10 个输出是 10 个独立的 0–1 分数，不是加起来等于 1 的概率。取分数最大的那一位作为预测。</p>
+        <p>一个样本的总误差，是十个输出误差的平方和。平方让正负不抵消，也让大错误受更重的惩罚。</p>
       </div>
       <div class="card onehot-card">
         <p class="mini-label">目标向量 · 这张图是数字 3</p>
         <div class="onehot" id="onehot" aria-label="数字 3 的目标向量"></div>
-        <p class="caption">琥珀色是正确类别。网络输出是一排 0–1 之间的数，取最大的那位作为预测。</p>
+        <p class="caption">琥珀色是正确类别。网络输出是一排 0–1 之间的分数，取最大的那位作为预测。</p>
       </div>
     </div>
   </section>
@@ -183,9 +311,15 @@ b ← b + lr · error</pre>
       <div class="prose">
         <pre class="formula">z = w₁x₁ + w₂x₂ + … + b
 a = σ(z) = 1 / (1 + e⁻ᶻ)</pre>
+        <p>把它和生物神经元对起来：树突接收输入 <code>x</code>，突触强度是权重 <code>w</code>，细胞体把信号相加得到 <code>z</code>，sigmoid 决定发放多少。</p>
         <p>权重决定每个输入有多重要，偏置决定神经元有多容易被激活。sigmoid 把任意实数压成 0–1 的激活值。</p>
-        <p>它平滑、可导。导数 <code>σ(z)(1 − σ(z))</code> 后面会直接出现在梯度里。</p>
-        <p class="book-note">书里先用自然界的神经元做类比，再把它简化成这个公式。</p>
+        <pre class="formula">x = (1, 0.5, 0), w = (0.8, −0.4, 0.2), b = 0.1
+z = 0.8×1 + (−0.4)×0.5 + 0.2×0 + 0.1 = 0.7
+σ(0.7) = 1 / (1 + e^(−0.7)) ≈ 0.668</pre>
+        <p><code>e</code> 是固定常数，约 2.718；<code>e<sup>−z</sup></code> 就是 <code>1 / 2.718<sup>z</sup></code>。不用手算，知道它把 <code>z</code> 压到 0–1 就行。</p>
+        <p><code>z</code> 很大时 σ 接近 1，斜率接近 0，权重几乎不再改；<code>z</code> 很小时接近 0。目标写 0.99 / 0.01，就是为了留一点斜率。</p>
+        <p>它平滑、可导。导数 <code>σ(z)(1 − σ(z))</code> 后面会直接出现在梯度里，不用背推导，记住这个结果。</p>
+        <p class="book-note">书里的最简网络没有单独写偏置；这里显式加上 <code>b</code>，矩阵形状和训练方法不变。书里先讲生物神经元：人脑约 1000 亿个，果蝇约 10 万个，线虫只有 302 个，却都能完成不少任务。启发是并行、模糊、很多简单单元一起算。</p>
       </div>
       <div class="demo card">
         <div class="demo-head">
@@ -211,9 +345,12 @@ a = σ(z) = 1 / (1 + e⁻ᶻ)</pre>
     </header>
     <div class="grid grid-2">
       <div class="prose">
+        <p>损失可以想成一条山谷曲线。曲线在某点的斜率，表示参数往右挪一点，损失会升多少。斜率负，往右走损失下降；斜率正，往左走。</p>
+        <p>曲线每一点的斜率叫导数。<code>dL/dθ</code> 读作“L 对 θ 的导数”。只有一个参数时，它就是普通斜率。</p>
         <pre class="formula">θ ← θ − lr · dL/dθ</pre>
-        <p>这里只有一个参数 θ，损失是一条抛物线。梯度越大，说明坡越陡，步子也应该越大。</p>
-        <p>学习率是步长的上限。太小会走很久，太大会在谷底两边来回跳，甚至越跳越高。</p>
+        <p>演示的损失是 <code>L = (θ − 1.2)² + 0.4</code>，斜率是 <code>2(θ − 1.2)</code>。从 <code>θ = 0</code> 出发，斜率是 −2.4；<code>lr = 0.1</code> 时，<code>θ</code> 变成 <code>0 − 0.1 × (−2.4) = 0.24</code>。</p>
+        <p>梯度越大，说明坡越陡，步子也应该越大。</p>
+        <p>学习率是步长的上限。太小会走很久，太大会在谷底两边来回跳，甚至越跳越高。可以拖到 1.2 试试。</p>
         <p>网络里有几十万个参数，方向变成向量，规则不变：每个参数都按自己的偏导数走一步。</p>
       </div>
       <div class="demo card">
@@ -252,6 +389,24 @@ a = σ(z) = 1 / (1 + e⁻ᶻ)</pre>
       <span class="mat-op">→</span>
       <div class="mat-block accent"><span class="mat-name">σ(Z)</span><span class="mat-shape">1 × 100</span></div>
     </div>
+    <div class="matrix-work">
+      <div>
+        <h3>一行就是一个神经元</h3>
+        <p><code>W₁</code> 存成 100 × 784，每一行是某个隐藏神经元的 784 个权重。转置后是 784 × 100，每一列对应一个神经元。</p>
+        <p><code>X</code> 是 1 × 784。<code>X · W₁ᵀ</code> 的每个结果，就是“784 个像素 × 784 个权重”的点积，再加偏置。</p>
+        <p class="caption">形状规则：(1 × 784) · (784 × 100) = (1 × 100)。中间两个 784 必须相同。</p>
+        <p>第二层同理：隐藏层 <code>H</code> 是 1 × 100，<code>W₂ᵀ</code> 是 100 × 10，结果是 1 × 10。</p>
+      </div>
+      <div>
+        <p class="mini-label">只看 3 个像素</p>
+        <pre class="formula">x = (0.2, 0.9, 0.1)
+w = (0.5, 0.4, 1.2), b = 0.1
+z = 0.2×0.5 + 0.9×0.4 + 0.1×1.2 + 0.1
+  = 0.68
+σ(0.68) ≈ 0.664</pre>
+        <p>784 个像素是同一件事，只是更长。100 个 <code>z</code> 再过 sigmoid，就是隐藏层。</p>
+      </div>
+    </div>
     <div class="grid grid-3 matrix-notes">
       <div><h3>一次算完</h3><p>如果不写成矩阵，就要对 100 个神经元各写一遍循环。矩阵形式交给 BLAS，一次算完。</p></div>
       <div><h3>整批一起算</h3><p>把 32 个样本摞成 32 × 784，仍然一次乘法，得到 32 × 100。</p></div>
@@ -266,7 +421,7 @@ a = σ(z) = 1 / (1 + e⁻ᶻ)</pre>
     <header class="section-head">
       <p class="section-num">06</p>
       <div>
-        <h2>前向传播：从像素到十个概率</h2>
+        <h2>前向传播：从像素到十个分数</h2>
         <p class="section-lede">选一张测试图片，看它怎样一层层变成输出。</p>
       </div>
     </header>
@@ -275,16 +430,16 @@ a = σ(z) = 1 / (1 + e⁻ᶻ)</pre>
       <div class="card vis-card">
         <p class="mini-label">输入 · 28 × 28 = 784</p>
         <canvas id="digitCanvas" width="196" height="196" aria-label="输入数字"></canvas>
-        <p class="caption">亮像素接近 1，暗像素是 0.01。</p>
+        <p class="caption">亮像素接近 1，暗像素是 0.01。28 行像素首尾相接，拉直成 784 个数。</p>
       </div>
       <div class="card vis-card wide">
         <p class="mini-label">隐藏层 · 100 个激活值</p>
         <canvas id="hiddenCanvas" height="120" aria-label="隐藏层激活"></canvas>
-        <p class="caption">每个柱子是一个隐藏神经元的输出。它们不是手写的规则，是训练出来的。</p>
+        <p class="caption">每个值 = 784 个像素的加权和 + 偏置，再过 sigmoid。它们不是手写的规则，是训练出来的。</p>
       </div>
       <div class="card vis-card">
-        <p class="mini-label">输出层 · 10 个数字</p>
-        <canvas id="outputCanvas" height="230" aria-label="输出概率"></canvas>
+        <p class="mini-label">输出层 · 10 个分数</p>
+        <canvas id="outputCanvas" height="230" aria-label="输出分数"></canvas>
         <p class="caption" id="forwardVerdict">预测 —</p>
       </div>
     </div>
@@ -302,12 +457,18 @@ a = σ(z) = 1 / (1 + e⁻ᶻ)</pre>
     </header>
     <div class="grid grid-2">
       <div class="prose">
+        <p>把反向传播想成追责，分四步：① 输出层错了多少；② 乘输出层斜率，得到输出层该改多少；③ 乘权重，把责任分给隐藏层；④ 再乘隐藏层斜率。</p>
         <pre class="formula">δ_out = (o − y) · o(1 − o)
 δ_hid = (W₂ᵀ δ_out) · h(1 − h)
 ∂L/∂W₂ = δ_out ⊗ h
 ∂L/∂W₁ = δ_hid ⊗ x</pre>
-        <p>输出层先算误差，乘上 sigmoid 导数。这个 δ 通过 <code>W₂ᵀ</code> 传回隐藏层，再乘隐藏层的导数。</p>
-        <p>每个权重的梯度，等于它连接的两个激活值相乘：前一层输出 × 后一层 δ。</p>
+        <p>举个一个输出、一个隐藏神经元的例子：<code>o = 0.80</code>，<code>y = 0.99</code>，<code>w₂ = 0.5</code>，<code>h = 0.60</code>。</p>
+        <pre class="formula">δ_out = (0.80 − 0.99) × 0.80 × 0.20 ≈ −0.0304
+分给隐藏层 = 0.5 × (−0.0304) ≈ −0.0152
+δ_hid = −0.0152 × 0.60 × 0.40 ≈ −0.00365</pre>
+        <p><code>w₂</code> 越大，输出层的错误分给这个隐藏神经元越多。这就是“沿权重反向传”。</p>
+        <p>写成矩阵：<code>W₂ᵀ</code> 是 100 × 10，乘 10 个 δ，得到 100 个隐藏神经元的责任。外积 <code>δ_out ⊗ h</code> 把 10 个 δ 和 100 个激活拼成 10 × 100，正好和 <code>W₂</code> 同形。</p>
+        <p>每个权重的梯度，等于它连接的两个激活值相乘：前一层输出 × 后一层 δ。例如 <code>∂L/∂w₂ = h × δ_out</code>。</p>
         <p class="book-note">书里的短代码在算隐藏误差时省掉了输出层的导数因子；这里用完整的链式法则，梯度检验能对上。</p>
       </div>
       <div class="card back-card">
@@ -369,8 +530,18 @@ a = σ(z) = 1 / (1 + e⁻ᶻ)</pre>
       </div>
     </header>
     <div class="gallery" id="gallery" aria-label="MNIST 样本"></div>
+    <div class="grid grid-2 mnist-prep">
+      <div class="prose">
+        <p>一张图有 28 × 28 = 784 个灰度值，每个在 0–255。按比例缩到 0.01–1.0：0 变 0.01，255 变 1.00，中间线性插值。</p>
+        <p>为什么不用 0 和 1：sigmoid 只能无限接近两端。目标写 0.01 / 0.99，输入也留一点余量，斜率不会太小。</p>
+      </div>
+      <div class="prose">
+        <p>28 行像素首尾相接，变成 784 个数的向量，作为输入 <code>X</code> 的一行。</p>
+        <p>60,000 张用来训练，10,000 张只在结束后考试。测试图不参与梯度更新，这样测到的是“没见过的新题”。</p>
+      </div>
+    </div>
     <div class="grid grid-3 mnist-notes">
-      <div><h3>像素</h3><p>原始值是 0–255。缩放到 0.01–1.0，避开 sigmoid 两端饱和的区域。</p></div>
+      <div><h3>像素</h3><p>原始值是 0–255。按比例缩到 0.01–1.0，不是简单二值化。</p></div>
       <div><h3>标签</h3><p>每个标签变成一个十维目标向量：正确位 0.99，其余 0.01。</p></div>
       <div><h3>数据</h3><p>数据集不随仓库分发。第一次运行 <code>python -m neuralnet.train</code> 会自动下载。</p></div>
     </div>
@@ -396,7 +567,7 @@ a = σ(z) = 1 / (1 + e⁻ᶻ)</pre>
       <div class="card draw-result">
         <p class="mini-label">网络输出</p>
         <p class="draw-guess" id="drawGuess">—</p>
-        <canvas id="drawBars" height="250" aria-label="手写数字的输出概率"></canvas>
+        <canvas id="drawBars" height="250" aria-label="手写数字的输出分数"></canvas>
         <p class="caption" id="drawCaption">画完之后，这里会显示十个输出值和置信度。</p>
       </div>
     </div>
@@ -416,7 +587,7 @@ a = σ(z) = 1 / (1 + e⁻ᶻ)</pre>
       <div class="card">
         <div class="demo-head"><span>损失与准确率</span><span class="demo-readout"><b id="trainAcc">97.5%</b> 测试集</span></div>
         <canvas id="curveCanvas" height="300" aria-label="训练曲线"></canvas>
-        <p class="caption">损失是每张图误差的平方和；准确率是预测正确的比例。第 8 个 epoch 测试集 97.49%。</p>
+        <p class="caption">损失是每张图误差的平方和；准确率是预测正确的比例。第 8 个 epoch：训练集 98.9%，测试集 97.49%，差 1.4 个百分点。</p>
       </div>
       <div class="card weight-card">
         <div class="demo-head"><span>100 个隐藏神经元</span><span class="demo-readout">每格 28 × 28 权重</span></div>
@@ -425,9 +596,15 @@ a = σ(z) = 1 / (1 + e⁻ᶻ)</pre>
       </div>
     </div>
     <div class="grid grid-3 train-notes">
-      <div><h3>60,000 次更新 / epoch</h3><p>在线梯度下降：每张图算一次梯度、走一步。8 个 epoch 在 CPU 上约 38 秒。</p></div>
+      <div><h3>在线 SGD</h3><p>每张图算一次梯度、立刻更新，不等一整批。每轮开始先打乱顺序，避免固定顺序带偏。8 个 epoch 在 CPU 上约 38 秒。</p></div>
       <div><h3>隐藏层不是规则表</h3><p>没有哪个神经元被指定去认“圆圈”或“竖线”。这些图案是训练自己长出来的。</p></div>
       <div><h3>97.5% 不是满分</h3><p>剩下的 2.5% 多半是写得很挤、很偏的数字。第 10 节可以自己试。</p></div>
+    </div>
+    <div class="glossary-strip">
+      <div><b>样本</b><span>一张 28×28 的图</span></div>
+      <div><b>batch</b><span>一次更新用几张图；这里是 1 张</span></div>
+      <div><b>epoch</b><span>60,000 张全部看一遍</span></div>
+      <div><b>SGD</b><span>每张图算完梯度就更新</span></div>
     </div>
   </section>
 

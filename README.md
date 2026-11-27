@@ -2,7 +2,7 @@
 
 从零实现一个三层神经网络，识别 MNIST 手写数字。只用 NumPy，没有 PyTorch、TensorFlow，也没有自动求导。
 
-这是 DeconstruX 的第二个项目，结构参考 Tariq Rashid 的《Make Your Own Neural Network》：第一部分讲原理，第二部分动手实现。仓库只覆盖这两部分；原书第三部分的树莓派硬件实战没有包含。
+这是 DeconstruX 的第二个项目，结构参考 Tariq Rashid 的《Make Your Own Neural Network》：第一部分讲原理，第二部分动手实现，页面还借用了第三部分的手写输入与网络内部视角。附录 B 的树莓派硬件实战没有包含。
 
 - 原书：[Make Your Own Neural Network](https://www.amazon.com/dp/1530826608)
 - 项目页面：<https://deconstrux.github.io/neural-network/>

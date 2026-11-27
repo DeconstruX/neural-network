@@ -106,6 +106,196 @@
     ctx.fillText(value, x, y);
   }
 
+  /* ───────── 00 · warmup ───────── */
+
+  const LINE_PTS = [
+    [0.10, 0.82],
+    [0.22, 1.02],
+    [0.35, 1.08],
+    [0.48, 1.40],
+    [0.60, 1.52],
+    [0.72, 1.80],
+    [0.85, 1.94],
+  ];
+
+  function drawLineDemo() {
+    const canvas = $("#lineCanvas");
+    if (!canvas) return;
+    const wEl = $("#lineW");
+    const bEl = $("#lineB");
+    const wgt = wEl ? Number(wEl.value) : 1.6;
+    const bias = bEl ? Number(bEl.value) : 0.6;
+
+    const { ctx, w, h } = fit(canvas, 230);
+    const m = { l: 30, r: 14, t: 14, b: 24 };
+    const pw = w - m.l - m.r;
+    const ph = h - m.t - m.b;
+    const X = (x) => m.l + x * pw;
+    const Y = (y) => m.t + (1 - y / 3.2) * ph;
+
+    ctx.strokeStyle = COLORS.grid;
+    ctx.lineWidth = 1;
+    for (let y = 0; y <= 3; y++) {
+      ctx.beginPath();
+      ctx.moveTo(X(0), Y(y));
+      ctx.lineTo(X(1), Y(y));
+      ctx.stroke();
+      text(ctx, String(y), m.l - 7, Y(y), COLORS.dim, "right");
+    }
+    for (let x = 0; x <= 1; x += 0.5) {
+      ctx.beginPath();
+      ctx.moveTo(X(x), Y(0));
+      ctx.lineTo(X(x), Y(3.2));
+      ctx.stroke();
+      text(ctx, x.toFixed(1), X(x), h - 11, COLORS.dim, "center");
+    }
+
+    // 每个点到直线的竖直误差
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(m.l, m.t, pw, ph);
+    ctx.clip();
+
+    ctx.strokeStyle = "rgba(251,113,133,.45)";
+    ctx.setLineDash([3, 3]);
+    for (const [x, y] of LINE_PTS) {
+      const yHat = wgt * x + bias;
+      ctx.beginPath();
+      ctx.moveTo(X(x), Y(y));
+      ctx.lineTo(X(x), Y(yHat));
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+
+    ctx.strokeStyle = COLORS.amber;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(X(0), Y(bias));
+    ctx.lineTo(X(1), Y(wgt + bias));
+    ctx.stroke();
+
+    for (const [x, y] of LINE_PTS) {
+      ctx.beginPath();
+      ctx.arc(X(x), Y(y), 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = COLORS.ink;
+      ctx.fill();
+    }
+    ctx.restore();
+
+    if ($("#lineWOut")) $("#lineWOut").textContent = wgt.toFixed(1);
+    if ($("#lineBOut")) $("#lineBOut").textContent = bias.toFixed(1);
+    if ($("#lineEq")) {
+      $("#lineEq").textContent = `ŷ = ${wgt.toFixed(1)}x ${bias < 0 ? "−" : "+"} ${Math.abs(bias).toFixed(1)}`;
+    }
+  }
+
+  const XOR_PTS = [
+    [0.25, 0.25, 0],
+    [0.25, 0.75, 1],
+    [0.75, 0.25, 1],
+    [0.75, 0.75, 0],
+  ];
+
+  function drawXor() {
+    const canvas = $("#xorCanvas");
+    if (!canvas) return;
+    const wEl = $("#xorW");
+    const bEl = $("#xorB");
+    const wgt = wEl ? Number(wEl.value) : 0;
+    const bias = bEl ? Number(bEl.value) : 0.5;
+
+    const { ctx, w, h } = fit(canvas, 230);
+    const m = { l: 30, r: 14, t: 14, b: 24 };
+    const pw = w - m.l - m.r;
+    const ph = h - m.t - m.b;
+    const X = (x) => m.l + x * pw;
+    const Y = (y) => m.t + (1 - y) * ph;
+    const lineY = (x) => wgt * x + bias;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(m.l, m.t, pw, ph);
+    ctx.clip();
+
+    // 线以上判 1，线以下判 0
+    ctx.fillStyle = "rgba(242,181,68,.10)";
+    ctx.beginPath();
+    ctx.moveTo(X(0), Y(lineY(0)));
+    ctx.lineTo(X(1), Y(lineY(1)));
+    ctx.lineTo(X(1), Y(1));
+    ctx.lineTo(X(0), Y(1));
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "rgba(125,211,252,.07)";
+    ctx.beginPath();
+    ctx.moveTo(X(0), Y(lineY(0)));
+    ctx.lineTo(X(1), Y(lineY(1)));
+    ctx.lineTo(X(1), Y(0));
+    ctx.lineTo(X(0), Y(0));
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = COLORS.grid;
+    ctx.lineWidth = 1;
+    for (let t = 0; t <= 1; t += 0.5) {
+      ctx.beginPath();
+      ctx.moveTo(X(0), Y(t));
+      ctx.lineTo(X(1), Y(t));
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(X(t), Y(0));
+      ctx.lineTo(X(t), Y(1));
+      ctx.stroke();
+    }
+
+    ctx.strokeStyle = COLORS.rose;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(X(0), Y(lineY(0)));
+    ctx.lineTo(X(1), Y(lineY(1)));
+    ctx.stroke();
+    ctx.restore();
+
+    text(ctx, "x₁", w - m.r, h - 11, COLORS.dim, "right");
+    text(ctx, "x₂", m.l - 7, m.t + 2, COLORS.dim, "right");
+
+    let miss = 0;
+    for (const [x, y, label] of XOR_PTS) {
+      const pred = y > lineY(x) ? 1 : 0;
+      const wrong = pred !== label;
+      if (wrong) miss++;
+      ctx.beginPath();
+      ctx.rect(X(x) - 4, Y(y) - 4, 8, 8);
+      ctx.fillStyle = label ? COLORS.amber : COLORS.sky;
+      ctx.fill();
+      if (wrong) {
+        ctx.strokeStyle = COLORS.rose;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(X(x), Y(y), 8, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    if ($("#xorWOut")) $("#xorWOut").textContent = wgt.toFixed(1);
+    if ($("#xorBOut")) $("#xorBOut").textContent = bias.toFixed(1);
+    if ($("#xorMiss")) $("#xorMiss").textContent = String(miss);
+  }
+
+  function bindWarmup() {
+    const pairs = [
+      ["#lineW", "#lineB", drawLineDemo],
+      ["#xorW", "#xorB", drawXor],
+    ];
+    for (const [a, b, draw] of pairs) {
+      const ea = $(a);
+      const eb = $(b);
+      if (!ea || !eb) continue;
+      ea.addEventListener("input", draw);
+      eb.addEventListener("input", draw);
+    }
+  }
+
   /* ───────── 01 · predictor ───────── */
 
   const PRED = {
@@ -484,7 +674,7 @@
         text(ctx, String(k), 8, y, k === best ? COLORS.amber : COLORS.muted);
         text(ctx, (p * 100).toFixed(1) + "%", w - 6, y, k === best ? COLORS.amber : COLORS.dim, "right");
       }
-      $("#forwardVerdict").textContent = `预测 ${best} · ${(fwd.o[best] * 100).toFixed(1)}% 把握`;
+      $("#forwardVerdict").textContent = `预测 ${best} · 输出值 ${fwd.o[best].toFixed(2)}`;
     }
   }
 
@@ -749,7 +939,7 @@
     let best = 0;
     for (let k = 1; k < 10; k++) if (fwd.o[k] > fwd.o[best]) best = k;
     PAD.guess = best;
-    $("#drawGuess").innerHTML = `${best}<span>${(fwd.o[best] * 100).toFixed(1)}% 把握</span>`;
+    $("#drawGuess").innerHTML = `${best}<span>输出值 ${fwd.o[best].toFixed(2)}</span>`;
 
     const top = Array.from(fwd.o)
       .map((p, k) => ({ k, p }))
@@ -1009,6 +1199,8 @@
   /* ───────── init & resize ───────── */
 
   function renderAll() {
+    drawLineDemo();
+    drawXor();
     drawPredictor();
     drawSigmoid();
     drawDescent();
@@ -1031,6 +1223,7 @@
     buildPicker();
     buildGallery();
     bindWeightHover();
+    bindWarmup();
     setupNav();
 
     state.fwd = forward(currentSample().pixels);
