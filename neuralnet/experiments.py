@@ -1,9 +1,8 @@
 """Small sweeps over learning rate and hidden nodes.
 
-The book's last chapters look at how these two choices change accuracy.
-To keep the sweep quick, each run uses a 20,000-image slice of the
-training set and two epochs; the numbers are for comparison, not for
-the final model.
+These two choices change accuracy.  To keep the sweep quick, each run
+uses a 20,000-image slice of the training set and two epochs; the numbers
+are for comparison, not for the final model.
 """
 
 from __future__ import annotations

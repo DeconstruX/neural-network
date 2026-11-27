@@ -12,12 +12,6 @@ import numpy as np
 from .data import load_mnist, one_hot, scale_pixels
 from .network import NeuralNetwork
 
-BOOK = {
-    "title": "Make Your Own Neural Network",
-    "author": "Tariq Rashid",
-    "url": "https://www.amazon.com/dp/1530826608",
-}
-
 
 def _b64(array: np.ndarray) -> str:
     raw = np.ascontiguousarray(array, dtype="<f4").tobytes()
@@ -96,7 +90,6 @@ def main() -> None:
             "test_acc": round(float(test_acc), 4),
             "test_loss": round(float(test_loss), 4),
             "seconds": round(float(metrics["seconds"]), 1),
-            "book": BOOK,
         },
         "weights": {
             "w1": _b64(model.w1),

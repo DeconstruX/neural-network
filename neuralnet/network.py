@@ -1,13 +1,11 @@
 """A three-layer neural network written from scratch with NumPy.
 
-The layout follows Tariq Rashid's *Make Your Own Neural Network*:
-
     input -> hidden -> output, sigmoid activations, squared error,
     stochastic gradient descent.
 
-Weight matrices use the book's (out, in) convention: ``w1`` is
-(hidden, input) and ``w2`` is (output, hidden).  Nothing here comes from
-a deep-learning framework; the only dependency is NumPy.
+Weight matrices use an (out, in) layout: ``w1`` is (hidden, input) and
+``w2`` is (output, hidden).  Nothing here comes from a deep-learning
+framework; the only dependency is NumPy.
 """
 
 from __future__ import annotations
@@ -34,7 +32,7 @@ class NeuralNetwork:
     input_nodes, hidden_nodes, output_nodes:
         Layer sizes.  For MNIST: 784, 100, 10.
     learning_rate:
-        Step size of gradient descent (the book calls it ``lr``).
+        Step size of gradient descent.
     seed:
         Optional seed for reproducible initial weights.
     """
@@ -58,7 +56,7 @@ class NeuralNetwork:
         self.output_nodes = int(output_nodes)
         self.lr = float(learning_rate)
 
-        # Uniform weights in +/- 1/sqrt(fan_in), as in the book.
+        # Uniform weights in ±1/sqrt(fan_in), biases at zero.
         rng = np.random.default_rng(seed)
         self.w1 = rng.uniform(
             -1 / np.sqrt(self.input_nodes),
@@ -94,7 +92,7 @@ class NeuralNetwork:
         return hidden[0], output[0]
 
     def query(self, x: np.ndarray) -> np.ndarray:
-        """Output activations for one sample (the book's ``query``)."""
+        """Output activations for one sample."""
         return self.forward(x)[1]
 
     def predict(self, x: np.ndarray) -> np.ndarray:
@@ -120,9 +118,9 @@ class NeuralNetwork:
 
         The chain rule is applied in full: the output delta carries the
         sigmoid derivative ``o(1-o)`` and is then propagated through
-        ``w2`` into the hidden layer.  (The book's short code drops that
-        first factor when computing the hidden error; the derivation in
-        the backpropagation chapter is the complete one used here.)
+        ``w2`` into the hidden layer.  Some shorter implementations drop
+        that first factor when computing the hidden error; this one uses
+        the complete chain rule.
         """
         x = np.asarray(x, dtype=np.float64).reshape(-1)
         y = np.asarray(y, dtype=np.float64).reshape(-1)

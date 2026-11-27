@@ -90,7 +90,7 @@ def scale_pixels(images: np.ndarray) -> np.ndarray:
 
 
 def one_hot(labels: np.ndarray, classes: int = 10) -> np.ndarray:
-    """Targets of 0.01 / 0.99, the book's convention."""
+    """Targets of 0.01 / 0.99."""
     labels = np.asarray(labels, dtype=np.int64)
     targets = np.full((labels.size, classes), 0.01)
     targets[np.arange(labels.size), labels] = 0.99

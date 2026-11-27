@@ -1,4 +1,4 @@
-"""A from-scratch neural network, following *Make Your Own Neural Network*."""
+"""A from-scratch three-layer neural network, built with NumPy."""
 
 from .network import NeuralNetwork, sigmoid
 

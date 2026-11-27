@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Make Your Own Neural Network · DeconstruX</title>
-<meta name="description" content="跟着 Tariq Rashid 的《Make Your Own Neural Network》，用 NumPy 从零写一个三层神经网络，并在 MNIST 上训练到 97.5%。">
+<title>从零写一个神经网络 · DeconstruX</title>
+<meta name="description" content="用 NumPy 从零写一个三层神经网络，在 MNIST 上训练到 97.5%，并逐层可视化前向、反向与训练过程。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0d12'/%3E%3Ccircle cx='10' cy='16' r='3' fill='%23f2b544'/%3E%3Ccircle cx='22' cy='10' r='3' fill='%23f2b544'/%3E%3Ccircle cx='22' cy='22' r='3' fill='%23f2b544'/%3E%3Cpath d='M13 15l6-4M13 17l6 4' stroke='%237dd3fc' stroke-width='1.4'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -31,16 +31,16 @@
   <section class="hero">
     <div class="hero-copy">
       <p class="kicker">DECONSTRUX · 从零开始 02</p>
-      <h1>Make Your<br>Own Neural<br>Network</h1>
+      <h1>从一条直线<br>到神经网络</h1>
       <p class="hero-sub">用三层矩阵和 sigmoid，手写一个会认数字的网络。</p>
       <p class="hero-lede">
-        这一页按 Tariq Rashid 的同名书展开：先弄清一个神经元怎样学习，
-        再把它堆成 784 → 100 → 10，最后在 MNIST 上训练。
+        从一个神经元怎样学习开始，把它堆成 784 → 100 → 10，
+        再在 60,000 张手写数字上训练。
         没有深度学习框架，只有 NumPy。
       </p>
       <div class="hero-actions">
         <a class="btn btn-solid" href="https://github.com/DeconstruX/neural-network">查看源码</a>
-        <a class="btn" href="https://www.amazon.com/dp/1530826608">原书 · Amazon ↗</a>
+        <a class="btn" href="#draw">直接试手写 →</a>
       </div>
       <dl class="stats">
         <div><dt>测试准确率</dt><dd>97.5<span>%</span></dd></div>
@@ -84,9 +84,9 @@
   </section>
 
   <!-- ───────────────────────── roadmap ───────────────────────── -->
-  <section class="roadmap" aria-label="书的结构">
+  <section class="roadmap" aria-label="学习路线">
     <div class="roadmap-part">
-      <p class="part-tag">第一部分</p>
+      <p class="part-tag">原理</p>
       <h2>它如何工作</h2>
       <ol>
         <li>直线、误差与斜率</li>
@@ -98,7 +98,7 @@
       </ol>
     </div>
     <div class="roadmap-part">
-      <p class="part-tag">第二部分</p>
+      <p class="part-tag">实践</p>
       <h2>动手实现</h2>
       <ol>
         <li>前向传播</li>
@@ -108,10 +108,10 @@
         <li>训练与调参</li>
       </ol>
     </div>
-    <p class="roadmap-note">主线按第一、二部分；第 10 节手写板与第 11 节权重图借用了第三部分。附录 B 的树莓派硬件实战不在本项目范围。</p>
+    <p class="roadmap-note">先补直线、误差、斜率和矩阵这些工具，再从前向传播走到反向传播、训练和手写输入。</p>
   </section>
 
-  <p class="part-divider"><span>第一部分 · 它如何工作</span></p>
+  <p class="part-divider"><span>原理 · 它如何工作</span></p>
 
   <!-- ───────────────────────── 00 warmup ───────────────────────── -->
   <section class="section warmup" id="warmup">
@@ -139,7 +139,7 @@
       <article class="card warmup-card">
         <p class="mini-label">B · 误差</p>
         <h3>先猜，再看差多少</h3>
-        <p>书里不知道公里换英里的公式，只知道关系是线性的。于是先猜一个系数 c，算出结果，再和真实值比较。</p>
+        <p>先不知道公里换英里的公式，但知道关系是线性的。于是先猜一个系数 c，算出结果，再和真实值比较。</p>
         <div class="table-scroll">
           <table class="mini-table">
             <thead><tr><th>猜测 c</th><th>100 km → 英里</th><th>真实值</th><th>误差</th></tr></thead>
@@ -227,7 +227,7 @@ z₃ = 1×(−0.5) + 2×1.0 + 0.2 = 1.7</pre>
     </header>
     <div class="grid grid-2">
       <div class="prose">
-        <p>书里先做一台最笨的机器：不知道公里换英里的公式，就先猜一个系数 c。猜 0.5，100 公里算成 50 英里；真实值是 62.137，误差 +12.137。把 c 调大一点，再算一次。</p>
+        <p>先做一台最笨的机器：不知道公里换英里的公式，就先猜一个系数 c。猜 0.5，100 公里算成 50 英里；真实值是 62.137，误差 +12.137。把 c 调大一点，再算一次。</p>
         <p>这个“猜 → 算误差 → 改一点”的循环，就是训练。神经网络只是把 1 个参数换成几十万个，把直线换成很多层矩阵。</p>
         <p>这里用一条直线：<code>ŷ = wx + b</code>。<code>w</code> 是斜率，<code>b</code> 是截距。一开始 <code>w</code>、<code>b</code> 可以是随机小数（演示从 0 开始），所以输出不对。</p>
         <p>目标记作 <code>y</code>，误差是 <code>y − ŷ</code>。按误差改参数：</p>
@@ -237,7 +237,7 @@ b ← b + lr · error</pre>
         <p>为什么 <code>w</code> 乘 <code>x</code>、<code>b</code> 不乘：<code>x</code> 越大，同样的误差说明 <code>w</code> 偏得越多，所以 <code>w</code> 要多改一点；<code>b</code> 只负责把整条线上下移，和 <code>x</code> 无关。</p>
         <p>手算一步。<code>x = 2</code>，<code>y = 5</code>，<code>w = 1</code>，<code>b = 0</code>，<code>lr = 0.1</code>：<code>ŷ = 2</code>，误差 <code>3</code>。<code>w</code> 变成 <code>1 + 0.1 × 3 × 2 = 1.6</code>，<code>b</code> 变成 <code>0 + 0.1 × 3 = 0.3</code>。下一次 <code>ŷ = 3.5</code>，离 5 更近。</p>
         <p>学习率是“节制”。一次只看一个样本，改得太猛会把它当成全部真理，忘掉之前的样本；小步走，让很多样本一起决定方向。</p>
-        <p class="book-note">演示对多个点取平均，平方误差的常数 2 被并进学习率，方向不变。书里从这台机器开始，后面每一层网络都只是它的叠加。</p>
+        <p class="side-note">演示对多个点取平均，平方误差的常数 2 被并进学习率，方向不变。后面每一层网络，都只是这台机器的叠加。</p>
       </div>
       <div class="demo card">
         <div class="demo-head">
@@ -319,7 +319,7 @@ z = 0.8×1 + (−0.4)×0.5 + 0.2×0 + 0.1 = 0.7
         <p><code>e</code> 是固定常数，约 2.718；<code>e<sup>−z</sup></code> 就是 <code>1 / 2.718<sup>z</sup></code>。不用手算，知道它把 <code>z</code> 压到 0–1 就行。</p>
         <p><code>z</code> 很大时 σ 接近 1，斜率接近 0，权重几乎不再改；<code>z</code> 很小时接近 0。目标写 0.99 / 0.01，就是为了留一点斜率。</p>
         <p>它平滑、可导。导数 <code>σ(z)(1 − σ(z))</code> 后面会直接出现在梯度里，不用背推导，记住这个结果。</p>
-        <p class="book-note">书里的最简网络没有单独写偏置；这里显式加上 <code>b</code>，矩阵形状和训练方法不变。书里先讲生物神经元：人脑约 1000 亿个，果蝇约 10 万个，线虫只有 302 个，却都能完成不少任务。启发是并行、模糊、很多简单单元一起算。</p>
+        <p class="side-note">这里显式加上 <code>b</code>；去掉 <code>b</code> 也能工作，矩阵形状和训练方法不变。生物神经元是启发：人脑约 1000 亿个，果蝇约 10 万个，线虫只有 302 个，却都能完成不少任务。真正有用的是并行、模糊、很多简单单元一起算。</p>
       </div>
       <div class="demo card">
         <div class="demo-head">
@@ -414,7 +414,7 @@ z = 0.2×0.5 + 0.9×0.4 + 0.1×1.2 + 0.1
     </div>
   </section>
 
-  <p class="part-divider"><span>第二部分 · 动手实现</span></p>
+  <p class="part-divider"><span>实践 · 动手实现</span></p>
 
   <!-- ───────────────────────── 06 forward ───────────────────────── -->
   <section class="section" id="forward">
@@ -469,7 +469,7 @@ z = 0.2×0.5 + 0.9×0.4 + 0.1×1.2 + 0.1
         <p><code>w₂</code> 越大，输出层的错误分给这个隐藏神经元越多。这就是“沿权重反向传”。</p>
         <p>写成矩阵：<code>W₂ᵀ</code> 是 100 × 10，乘 10 个 δ，得到 100 个隐藏神经元的责任。外积 <code>δ_out ⊗ h</code> 把 10 个 δ 和 100 个激活拼成 10 × 100，正好和 <code>W₂</code> 同形。</p>
         <p>每个权重的梯度，等于它连接的两个激活值相乘：前一层输出 × 后一层 δ。例如 <code>∂L/∂w₂ = h × δ_out</code>。</p>
-        <p class="book-note">书里的短代码在算隐藏误差时省掉了输出层的导数因子；这里用完整的链式法则，梯度检验能对上。</p>
+        <p class="side-note">有些简化实现算隐藏误差时会省掉输出层的导数因子；这里用完整的链式法则，梯度检验能对上。</p>
       </div>
       <div class="card back-card">
         <p class="mini-label">这张图是数字 <b id="backDigit">3</b> 的梯度</p>
@@ -508,14 +508,14 @@ z = 0.2×0.5 + 0.9×0.4 + 0.1×1.2 + 0.1
         self.w1 -= self.lr * np.outer(d_hid, x)
         self.w2 -= self.lr * np.outer(d_out, h)</code></pre>
       <div class="prose">
-        <p>权重矩阵的方向和书里一致：<code>w1</code> 是 100 × 784，<code>w2</code> 是 10 × 100。</p>
+        <p>权重矩阵的方向：<code>w1</code> 是 100 × 784，<code>w2</code> 是 10 × 100。</p>
         <p>完整实现拆在四个文件里：网络、数据、训练、可视化导出。测试用有限差分检查了每一个梯度。</p>
         <ul class="link-list">
           <li><a href="https://github.com/DeconstruX/neural-network/blob/main/neuralnet/network.py">neuralnet/network.py</a><span>网络与梯度</span></li>
           <li><a href="https://github.com/DeconstruX/neural-network/blob/main/neuralnet/train.py">neuralnet/train.py</a><span>训练循环</span></li>
           <li><a href="https://github.com/DeconstruX/neural-network/blob/main/tests/test_network.py">tests/test_network.py</a><span>12 个测试</span></li>
         </ul>
-        <p class="book-note">训练 8 个 epoch，测试集 97.5%。书里报告的也是 97.5% 左右。</p>
+        <p class="side-note">训练 8 个 epoch，测试集 97.5%，训练集 98.9%，高 1.4 个百分点。</p>
       </div>
     </div>
   </section>
@@ -631,9 +631,9 @@ z = 0.2×0.5 + 0.9×0.4 + 0.1×1.2 + 0.1
     </div>
     <p class="section-foot">两张图的纵轴都从 88% 开始；横轴按数值比例排布，不是等距类别。</p>
     <div class="grid grid-3 tuning-notes">
-      <div><h3>学习率</h3><p>书里建议 0.1–0.3。太小收敛慢，太大不稳定。先固定其他变量，只扫这一个。</p></div>
+      <div><h3>学习率</h3><p>常用范围是 0.1–0.3。太小收敛慢，太大不稳定。先固定其他变量，只扫这一个。</p></div>
       <div><h3>隐藏节点</h3><p>太少学不下复杂模式，太多变慢、也更容易记住训练集。100 是一个常见的起点。</p></div>
-      <div><h3>一次只改一个</h3><p>两个旋钮一起改，就分不清是谁带来的变化。这也是书里做对照实验的方式。</p></div>
+      <div><h3>一次只改一个</h3><p>两个旋钮一起改，就分不清是谁带来的变化。一次只动一个变量，才能看清它的影响。</p></div>
     </div>
   </section>
 
@@ -644,7 +644,6 @@ z = 0.2×0.5 + 0.9×0.4 + 0.1×1.2 + 0.1
     </div>
     <div class="footer-links">
       <a href="https://github.com/DeconstruX/neural-network">GitHub</a>
-      <a href="https://www.amazon.com/dp/1530826608">原书</a>
       <a href="#top">回到顶部</a>
     </div>
   </footer>
